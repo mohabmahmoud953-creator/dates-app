@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesson Study Scheduler </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Custom Tailwind config for unique branding
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        accent: '#F59E0B',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom CSS for additional flair */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Roboto', sans-serif;
+        }
+        .card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        .fade-in {
+            opacity: 0;
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        /* Icon via CSS (simple arrow for submit) */
+        .submit-icon::before {
+            content: '➤';
+            font-size: 1.2em;
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start text-white overflow-x-hidden">
+    <header class="w-full max-w-4xl mt-8 mb-10 text-center">
+        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/de1e31b4-9671-4fe6-bbc2-ae2b79020496.png" alt="Abstract illustration of a calendar with study books and time clocks in a serene study environment with soft blue and green tones" class="rounded-lg shadow-lg mb-4 mx-auto w-full object-cover fade-in" style="max-height: 200px;" onerror="this.style.display='none';">
+        <h1 class="text-4xl font-bold mb-2">Lesson Study Scheduler</h1>
+        <p class="text-lg opacity-80">Plan your lessons, set dates, and track study hours effortlessly.</p>
+    </header>
+    
+    <main class="w-full max-w-4xl px-4 space-y-8">
+        <!-- Add Lesson Form -->
+        <section class="bg-white text-gray-800 rounded-lg shadow-xl p-6 fade-in">
+            <h2 class="text-2xl font-semibold mb-4 text-primary">Add a New Lesson</h2>
+            <form id="lesson-form" class="space-y-4">
+                <div>
+                    <label for="lesson-name" class="block text-sm font-medium mb-1">Lesson Name</label>
+                    <input type="text" id="lesson-name" placeholder="e.g., Algebra Fundamentals" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label for="lesson-date" class="block text-sm font-medium mb-1">Scheduled Date</label>
+                    <input type="date" id="lesson-date" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label for="study-hours" class="block text-sm font-medium mb-1">Study Hours Needed</label>
+                    <input type="number" id="study-hours" placeholder="e.g., 3" min="0" step="0.5" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/80 transition submit-icon">Add Lesson</button>
+            </form>
+        </section>
+        
+        <!-- Lesson List -->
+        <section class="bg-white text-gray-800 rounded-lg shadow-xl p-6 fade-in">
+            <h2 class="text-2xl font-semibold mb-4 text-primary">Your Study Schedule</h2>
+            <div id="totals" class="mb-4 text-sm text-gray-600">
+                <p id="total-lessons">Total Lessons: 0</p>
+                <p id="total-hours">Total Study Hours: 0</p>
+                <p id="upcoming">Upcoming Lessons: 0</p>
+            </div>
+            <div id="lesson-list" class="space-y-4">
+                <!-- Lessons will be inserted here -->
+            </div>
+            <p id="no-lessons" class="text-center text-gray-500 mt-4">No lessons added yet. Start by adding one above!</p>
+        </section>
+    </main>
+    
+    <footer class="w-full max-w-4xl mt-10 text-center opacity-70">
+        <p>© 2026 Lesson Study Scheduler. Built with care.</p>
+        <p> BY MOHAB M AHMED </p>
+    </footer>
+    
+    <script>
+        // JS for functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const lessonForm = document.getElementById('lesson-form');
+            const lessonList = document.getElementById('lesson-list');
+            const noLessonsMsg = document.getElementById('no-lessons');
+            const totalLessonsEl = document.getElementById('total-lessons');
+            const totalHoursEl = document.getElementById('total-hours');
+            const upcomingEl = document.getElementById('upcoming');
+            
+            let lessons = JSON.parse(localStorage.getItem('lessons')) || [];
+            
+            // Function to render lessons
+            function renderLessons() {
+                lessonList.innerHTML = '';
+                if (lessons.length === 0) {
+                    noLessonsMsg.style.display = 'block';
+                    return;
+                }
+                noLessonsMsg.style.display = 'none';
+                
+                // Sort lessons by date
+                lessons.sort((a, b) => new Date(a.date) - new Date(b.date));
+                
+                lessons.forEach((lesson, index) => {
+                    const lessonCard = document.createElement('div');
+                    lessonCard.className = 'card bg-gray-50 p-4 rounded-lg shadow-md';
+                    lessonCard.innerHTML = `
+                        <h3 class="font-bold text-lg text-primary">${lesson.name}</h3>
+                        <p class="text-gray-600">Date: ${new Date(lesson.date).toLocaleDateString()}</p>
+                        <p class="text-gray-600">Hours: ${lesson.hours}</p>
+                        <button class="delete-btn mt-2 bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600" data-index="${index}">Remove</button>
+                    `;
+                    lessonList.appendChild(lessonCard);
+                });
+                
+                updateTotals();
+            }
+            
+            // Function to update totals
+            function updateTotals() {
+                const totalLessons = lessons.length;
+                const totalHours = lessons.reduce((sum, l) => sum + parseFloat(l.hours), 0);
+                const today = new Date();
+                const upcoming = lessons.filter(l => new Date(l.date) >= today).length;
+                
+                totalLessonsEl.textContent = `Total Lessons: ${totalLessons}`;
+                totalHoursEl.textContent = `Total Study Hours: ${totalHours.toFixed(1)}`;
+                upcomingEl.textContent = `Upcoming Lessons: ${upcoming}`;
+            }
+            
+            // Form submission
+            lessonForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('lesson-name').value;
+                const date = document.getElementById('lesson-date').value;
+                const hours = document.getElementById('study-hours').value;
+                
+                lessons.push({ name, date, hours });
+                localStorage.setItem('lessons', JSON.stringify(lessons));
+                renderLessons();
+                
+                // Reset form
+                lessonForm.reset();
+                // Smooth scroll to list
+                document.getElementById('lesson-list').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            // Delete lesson
+            lessonList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-btn')) {
+                    const index = e.target.dataset.index;
+                    lessons.splice(index, 1);
+                    localStorage.setItem('lessons', JSON.stringify(lessons));
+                    renderLessons();
+                }
+            });
+            
+            // Initial render
+            renderLessons();
+        });
+    </script>
+</body>
+</html>
+</content>
+</create_file>
